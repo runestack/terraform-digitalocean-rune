@@ -23,6 +23,16 @@ locals {
     "${k}=${var.runed_environment[k]}"
   ])
 
+  # Whether rune_version is known to serve TLS: v0.0.1-dev.150 or newer. Anything
+  # that isn't a version in this form counts as no, also "", for which the
+  # installer builds the source and not a release.
+  rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.([0-9]+)$", var.rune_version)[0]), null)
+  rune_serves_tls = (
+    local.rune_dev_build != null
+    ? coalesce(local.rune_dev_build, 0) >= 150
+    : can(regex("^v([0-9]+\\.[0-9]+\\.[0-9]+)(-(dev|rc)\\.[0-9]+)?$", var.rune_version)) && !startswith(var.rune_version, "v0.0.0")
+  )
+
   # The user_data script is rendered with module inputs. Cloud-init
   # is at-most-once: changing user_data does NOT re-run on existing
   # droplets, so changes here only take effect on a fresh apply.
@@ -35,6 +45,7 @@ locals {
   runefile = templatefile("${path.module}/templates/runefile.toml.tftpl", {
     grpc_address      = ":${var.grpc_port}"
     http_address      = ":${var.http_port}"
+    enable_tls        = var.enable_tls
     cluster_cidr      = var.cluster_cidr
     node_role         = var.node_role
     log_level         = var.log_level
@@ -78,6 +89,12 @@ resource "digitalocean_droplet" "this" {
     # (greenfield / DR rebuild), use `terraform apply -replace=...`
     # or taint the droplet — both bypass this ignore_changes.
     ignore_changes = [user_data]
+
+    # An older runed ignores [server.tls] and would serve plaintext.
+    precondition {
+      condition     = !var.enable_tls || local.rune_serves_tls
+      error_message = "enable_tls needs a rune_version of v0.0.1-dev.150 or newer, written in full, such as v0.0.1-dev.152."
+    }
   }
 }
 

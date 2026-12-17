@@ -149,6 +149,12 @@ variable "http_port" {
   default     = 7861
 }
 
+variable "enable_tls" {
+  type        = bool
+  description = "Serve the gRPC API and the dashboard over TLS, with a self-signed certificate that runed creates on first boot. Without it, tokens cross the network unencrypted. Needs rune_version v0.0.1-dev.150 or newer, written in full, and only affects fresh droplets (see rune_version)."
+  default     = false
+}
+
 variable "cluster_cidr" {
   type        = string
   description = "Cluster CIDR used by the rune networking layer for service IPs."
