@@ -102,6 +102,8 @@ before you log in, and compare the output with the fingerprint in `runed`'s log:
 journalctl -u runed | grep fingerprint
 ```
 
+The line is only there with `log_level = "info"` (the default) or `"debug"`.
+
 **Without it**, create the token on the droplet, where the CLI has to
 trust the certificate too:
 
@@ -120,8 +122,14 @@ rune login dev --server $(terraform output -raw grpc_endpoint) \
 rune context trust dev
 ```
 
-**If a fingerprint doesn't match,** refuse it and delete the context, for example
-with `rune context delete dev`: `--no-verify` has already saved the token there.
+**If a fingerprint doesn't match,** refuse it and delete the context, because
+`--no-verify` has already saved the token there. The current context can't be
+deleted, so create another one first:
+
+```bash
+rune context set none --server localhost:7863 --token none
+rune context delete dev   # the name you logged in with
+```
 
 **On an existing droplet**, `enable_tls` changes nothing but the outputs, and
 `tls_fingerprint` stays empty. Make sure it runs v0.0.1-dev.150 or newer, add
