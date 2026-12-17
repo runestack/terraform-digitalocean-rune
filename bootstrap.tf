@@ -23,13 +23,20 @@
 locals {
   bootstrap_context = var.bootstrap_context_name != "" ? var.bootstrap_context_name : local.name
 
+  # With TLS, the certificate has to be pinned before the first connection.
   rune_login_command = format(
-    "rune login %s --server %s:%d --token-file %s --default-namespace %s",
+    var.enable_tls ? "rune login %[1]s --server %[2]s:%[3]d --token-file %[4]s --default-namespace %[5]s --no-verify && rune context trust %[1]s" : "rune login %s --server %s:%d --token-file %s --default-namespace %s",
     local.bootstrap_context,
     digitalocean_droplet.this.ipv4_address,
     var.grpc_port,
     abspath(var.bootstrap_token_path),
     var.bootstrap_namespace,
+  )
+
+  # The resource ID makes Terraform read the file after the bootstrap wrote it.
+  tls_fingerprint_file = "${var.bootstrap_token_path}.tls-fingerprint"
+  tls_fingerprint = try(
+    trimspace(file(null_resource.bootstrap[0].id != "" ? local.tls_fingerprint_file : "")), ""
   )
 }
 
@@ -60,6 +67,7 @@ resource "null_resource" "bootstrap" {
       GRPC_PORT        = tostring(var.grpc_port)
       TOKEN_LOCAL_PATH = var.bootstrap_token_path
       WAIT_TIMEOUT     = var.bootstrap_wait_timeout
+      FINGERPRINT_PATH = var.enable_tls ? local.tls_fingerprint_file : ""
     }
     command = <<-BOOTSTRAP
       tmpkey=$(mktemp)
@@ -95,10 +103,35 @@ resource "null_resource" "bootstrap" {
         sleep 5
       done
 
+      # With TLS, also wait until runed serves its certificate: it runs
+      # without TLS until cloud-init has written the runefile. Read over
+      # SSH, not over the connection the fingerprint is meant to check.
+      if [ -n "$FINGERPRINT_PATH" ]; then
+        read_fingerprint="openssl s_client -connect 127.0.0.1:$GRPC_PORT </dev/null 2>/dev/null |
+          openssl x509 -pubkey -noout 2>/dev/null | openssl pkey -pubin -outform der 2>/dev/null | sha256sum"
+        fingerprint=""
+        empty=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 # sha256 of nothing
+        while [ -z "$fingerprint" ] || [ "$fingerprint" = "$empty" ]; do
+          if [ "$(date +%s)" -ge "$deadline" ]; then
+            echo "timed out waiting for runed to serve TLS on :$GRPC_PORT" >&2
+            exit 1
+          fi
+          fingerprint=$(ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" "$read_fingerprint" | cut -d' ' -f1) || fingerprint=""
+          sleep 2
+        done
+        mkdir -p "$(dirname "$FINGERPRINT_PATH")"
+        echo "sha256:$fingerprint" > "$FINGERPRINT_PATH"
+
+        # The CLI on the droplet has to trust the certificate too. Nothing
+        # in this file is secret.
+        ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" 'cat > /tmp/rune-cli.yaml' <<< \
+          "{current-context: tls, contexts: {tls: {server: 'localhost:$GRPC_PORT', caFingerprint: 'sha256:$fingerprint'}}}"
+      fi
+
       # 3) bootstrap (idempotent: fails fast if already bootstrapped,
       #    in which case the operator should run with bootstrap=false)
       ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" \
-        'rune admin bootstrap --out-file /tmp/rune-admin.token'
+        "rune admin bootstrap --out-file /tmp/rune-admin.token $${FINGERPRINT_PATH:+--config /tmp/rune-cli.yaml}"
 
       # 4) copy token down + lock it down
       mkdir -p "$(dirname "$TOKEN_LOCAL_PATH")"

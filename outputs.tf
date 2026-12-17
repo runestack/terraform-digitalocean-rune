@@ -30,7 +30,7 @@ output "grpc_endpoint" {
 
 output "http_endpoint" {
   description = "rune HTTP API base URL."
-  value       = "http://${digitalocean_droplet.this.ipv4_address}:${var.http_port}"
+  value       = "${var.enable_tls ? "https" : "http"}://${digitalocean_droplet.this.ipv4_address}:${var.http_port}"
 }
 
 output "firewall_id" {
@@ -48,4 +48,9 @@ output "bootstrap_token_path" {
 output "rune_login_command" {
   description = "Ready-to-paste `rune login` command. Empty when bootstrap = false."
   value       = var.bootstrap ? local.rune_login_command : ""
+}
+
+output "tls_fingerprint" {
+  description = "Fingerprint of the server's certificate (sha256:<hex>), to compare with what `rune context trust` shows, or to set as caFingerprint in CI. Empty unless enable_tls and bootstrap are both true, or if the file next to the token is gone."
+  value       = var.enable_tls && var.bootstrap ? local.tls_fingerprint : ""
 }

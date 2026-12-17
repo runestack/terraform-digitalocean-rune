@@ -3,6 +3,11 @@ data_dir = "/var/lib/rune"
 [server]
 grpc_address = "${grpc_address}"
 http_address = "${http_address}"
+%{ if enable_tls ~}
+
+[server.tls]
+enabled = true
+%{ endif ~}
 
 [log]
 level  = "${log_level}"

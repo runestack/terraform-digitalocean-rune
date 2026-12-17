@@ -75,6 +75,54 @@ rune login dev \
   --token-file ./rune-admin.token
 ```
 
+## TLS for the API
+
+By default the API has no TLS, so your token crosses the network
+unencrypted. On a new droplet, turn TLS on for the gRPC API and the
+dashboard:
+
+```hcl
+  rune_version = "v0.0.1-dev.152" # v0.0.1-dev.149 or newer
+  enable_tls   = true
+```
+
+The server creates a self-signed certificate, and the CLI trusts it by its
+fingerprint.
+
+**With `bootstrap = true`**, run the `rune_login_command` output. It shows the
+fingerprint the server presents: confirm it only if it equals the
+`tls_fingerprint` output, which was read over SSH.
+
+**Without it**, create the token on the droplet, where the CLI has to
+trust the certificate too:
+
+```bash
+rune context set local --server localhost:7863 --token none
+rune context trust local --yes   # shows the fingerprint; --yes is fine on the server itself
+rune admin bootstrap --out-file /tmp/rune-admin.token
+```
+
+Then copy the token to your machine, log in with `--no-verify`, and compare
+the fingerprint before you confirm:
+
+```bash
+rune login dev --server $(terraform output -raw grpc_endpoint) \
+  --token-file ./rune-admin.token --no-verify
+rune context trust dev
+```
+
+**On an existing droplet**, `enable_tls` changes nothing but the outputs. Make sure it
+runs v0.0.1-dev.149 or newer, add this to `/etc/rune/runefile.toml`, and
+restart `runed`. Every CLI then needs `rune context trust`:
+
+```toml
+[server.tls]
+enabled = true
+```
+
+In CI, set the fingerprint as
+[described in the docs](https://docs.runestack.io/guides/ci-deployments#a-server-with-a-self-signed-certificate).
+
 ## Cloud-init is at-most-once
 
 Cloud-init runs **only on first boot**. Changing `var.rune_version`

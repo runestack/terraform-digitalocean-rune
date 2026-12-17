@@ -10,6 +10,13 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
+### Added
+- New `enable_tls` variable: serves the gRPC API and the dashboard over
+  TLS, with a self-signed certificate. Off by default, so existing
+  configs are unaffected. Needs `rune_version` v0.0.1-dev.149 or newer.
+- New `tls_fingerprint` output, filled in when `bootstrap` is on too. With
+  both, `rune_login_command` also pins the certificate.
+
 ## [0.0.9] - 2026-05-15
 
 ### Added
