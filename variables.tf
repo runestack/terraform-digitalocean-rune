@@ -151,7 +151,7 @@ variable "http_port" {
 
 variable "enable_tls" {
   type        = bool
-  description = "Serve the gRPC API and the dashboard over TLS, with a self-signed certificate that runed creates on first boot. Without it, tokens cross the network unencrypted. Needs rune_version v0.0.1-dev.149 or newer, and only affects fresh droplets (see rune_version)."
+  description = "Serve the gRPC API and the dashboard over TLS, with a self-signed certificate that runed creates on first boot. Without it, tokens cross the network unencrypted. Needs rune_version v0.0.1-dev.150 or newer, written in full, and only affects fresh droplets (see rune_version)."
   default     = false
 }
 

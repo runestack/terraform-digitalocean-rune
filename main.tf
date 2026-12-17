@@ -23,8 +23,15 @@ locals {
     "${k}=${var.runed_environment[k]}"
   ])
 
-  # N of v0.0.1-dev.N. Any other version is newer than the ones checked for.
-  rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.([0-9]+)$", var.rune_version)[0]), 999999)
+  # Whether rune_version is known to serve TLS: v0.0.1-dev.150 or newer. Anything
+  # that isn't a version in this form counts as no, also "", for which the
+  # installer builds the source and not a release.
+  rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.([0-9]+)$", var.rune_version)[0]), null)
+  rune_serves_tls = (
+    local.rune_dev_build != null
+    ? coalesce(local.rune_dev_build, 0) >= 150
+    : can(regex("^v([0-9]+\\.[0-9]+\\.[0-9]+)(-(dev|rc)\\.[0-9]+)?$", var.rune_version)) && !startswith(var.rune_version, "v0.0.0")
+  )
 
   # The user_data script is rendered with module inputs. Cloud-init
   # is at-most-once: changing user_data does NOT re-run on existing
@@ -85,8 +92,8 @@ resource "digitalocean_droplet" "this" {
 
     # An older runed ignores [server.tls] and would serve plaintext.
     precondition {
-      condition     = !var.enable_tls || local.rune_dev_build >= 149
-      error_message = "enable_tls needs rune_version v0.0.1-dev.149 or newer."
+      condition     = !var.enable_tls || local.rune_serves_tls
+      error_message = "enable_tls needs a rune_version of v0.0.1-dev.150 or newer, written in full, such as v0.0.1-dev.152."
     }
   }
 }

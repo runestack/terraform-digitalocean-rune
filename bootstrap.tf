@@ -16,8 +16,9 @@
 # - The trigger keys on droplet ID + token path so destroying and
 #   recreating the droplet re-bootstraps automatically.
 # - SSH StrictHostKeyChecking is disabled because the droplet's
-#   host key is unknown until first boot. Acceptable trade-off for
-#   a one-shot bootstrap; tighten by managing known_hosts yourself.
+#   host key is unknown until first boot. So the token and the TLS
+#   fingerprint are only as trustworthy as this connection; the README
+#   describes how to check the fingerprint independently.
 # ---------------------------------------------------------------
 
 locals {
@@ -103,9 +104,9 @@ resource "null_resource" "bootstrap" {
         sleep 5
       done
 
-      # With TLS, also wait until runed serves its certificate: it runs
-      # without TLS until cloud-init has written the runefile. Read over
-      # SSH, not over the connection the fingerprint is meant to check.
+      # With TLS, read the certificate's fingerprint. Over SSH, not over the
+      # connection it is meant to check. Retried, as cloud-init may be
+      # restarting runed at this moment.
       if [ -n "$FINGERPRINT_PATH" ]; then
         read_fingerprint="openssl s_client -connect 127.0.0.1:$GRPC_PORT </dev/null 2>/dev/null |
           openssl x509 -pubkey -noout 2>/dev/null | openssl pkey -pubin -outform der 2>/dev/null | sha256sum"

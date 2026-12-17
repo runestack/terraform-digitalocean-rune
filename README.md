@@ -82,7 +82,7 @@ unencrypted. On a new droplet, turn TLS on for the gRPC API and the
 dashboard:
 
 ```hcl
-  rune_version = "v0.0.1-dev.152" # v0.0.1-dev.149 or newer
+  rune_version = "v0.0.1-dev.152" # v0.0.1-dev.150 or newer
   enable_tls   = true
 ```
 
@@ -92,6 +92,15 @@ fingerprint.
 **With `bootstrap = true`**, run the `rune_login_command` output. It shows the
 fingerprint the server presents: confirm it only if it equals the
 `tls_fingerprint` output, which was read over SSH.
+
+The bootstrap can't check the new droplet's SSH host key. Someone who
+intercepts that connection could give you a fingerprint and a token of their
+own. To rule that out, open the droplet's console on DigitalOcean's website
+before you log in, and compare the output with the fingerprint in `runed`'s log:
+
+```bash
+journalctl -u runed | grep fingerprint
+```
 
 **Without it**, create the token on the droplet, where the CLI has to
 trust the certificate too:
@@ -111,14 +120,20 @@ rune login dev --server $(terraform output -raw grpc_endpoint) \
 rune context trust dev
 ```
 
-**On an existing droplet**, `enable_tls` changes nothing but the outputs. Make sure it
-runs v0.0.1-dev.149 or newer, add this to `/etc/rune/runefile.toml`, and
-restart `runed`. Every CLI then needs `rune context trust`:
+**If a fingerprint doesn't match,** refuse it and delete the context, for example
+with `rune context delete dev`: `--no-verify` has already saved the token there.
+
+**On an existing droplet**, `enable_tls` changes nothing but the outputs, and
+`tls_fingerprint` stays empty. Make sure it runs v0.0.1-dev.150 or newer, add
+this to `/etc/rune/runefile.toml`, and restart `runed`:
 
 ```toml
 [server.tls]
 enabled = true
 ```
+
+Every CLI then needs `rune context trust`. Compare the fingerprint it shows with
+the one in the droplet's log, using the `journalctl` command above.
 
 In CI, set the fingerprint as
 [described in the docs](https://docs.runestack.io/guides/ci-deployments#a-server-with-a-self-signed-certificate).
