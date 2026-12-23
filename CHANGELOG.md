@@ -10,10 +10,42 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
+A minor version, because it breaks configurations that pin an older
+`rune_version`. So a constraint such as `~> 0.0.9` doesn't pick it up,
+nor this security fix: use `~> 0.1.0`.
+
+### Security
+- New droplets get v0.0.1-dev.153 by default, instead of v0.0.1-dev.44.
+  Releases before v0.0.1-dev.153 let a service's secret or configmap mount
+  write files outside its directory (GHSA-gx7f-hvxj-966q), so `rune_version`
+  now has to be v0.0.1-dev.153 or newer.
+- The installer comes from the tag in `rune_version`, not from rune's
+  `master` branch, which holds an installer from November 2025. So
+  `rune_version` has to be a full release tag such as `v0.0.1-dev.153`.
+
+### Changed
+- runed now runs as the `rune` user, from the unit the installer writes,
+  as on any other Rune server. The runefile stays at
+  `/etc/rune/runefile.toml`, and `runed_environment` is still read from
+  `/etc/rune/runed.env`, now through a drop-in.
+- The bootstrap step connects to `grpc_port` also without TLS.
+- runed gets the `disk` group through that drop-in, so that it can format
+  and mount block volumes as the `rune` user.
+
+**Breaking:** a configuration that sets `rune_version` to an older
+release, or to a branch, no longer plans, also when its droplet exists
+already. Set it to v0.0.1-dev.153 or newer. That doesn't touch an
+existing droplet: it ignores user data changes, so with the default
+`rune_version` a plan after updating the module shows nothing new for
+it. To upgrade one, run the release's `upgrade-server.sh` on it, as
+the README's upgrade table describes.
+
 ### Added
 - New `enable_tls` variable: serves the gRPC API and the dashboard over
   TLS, with a self-signed certificate. Off by default, so existing
-  configs are unaffected. Needs `rune_version` v0.0.1-dev.150 or newer.
+  configs are unaffected.
 - New `tls_fingerprint` output, filled in when `bootstrap` is on too. With
   both, `rune_login_command` also pins the certificate.
 
@@ -184,7 +216,13 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   ready-to-paste `rune login` command.
 - Examples: `minimal`, `edge-with-tls`, `with-bootstrap`.
 
-[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.0.4...HEAD
+[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.1.0
+[0.0.9]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.9
+[0.0.8]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.8
+[0.0.7]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.7
+[0.0.6]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.6
+[0.0.5]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.5
 [0.0.4]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.4
 [0.0.3]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.3
 [0.0.2]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.2

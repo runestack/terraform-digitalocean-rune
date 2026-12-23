@@ -119,8 +119,8 @@ variable "extra_inbound_tcp_ports" {
 
 variable "rune_version" {
   type        = string
-  description = "Rune release tag passed to install-server.sh on first boot (e.g. 'v0.0.1-dev.44'). The droplet ignores user_data changes after creation (see lifecycle block in main.tf), so bumping this variable affects fresh droplets only — for in-place upgrades on an existing droplet, run scripts/upgrade-server.sh from the rune repo over SSH."
-  default     = "v0.0.1-dev.44"
+  description = "Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The droplet ignores user_data changes after creation (see lifecycle block in main.tf), so changing this affects new droplets only; to upgrade an existing droplet, run that release's scripts/upgrade-server.sh on it."
+  default     = "v0.0.1-dev.153"
 }
 
 # ---------------------------------------------------------------
@@ -151,7 +151,7 @@ variable "http_port" {
 
 variable "enable_tls" {
   type        = bool
-  description = "Serve the gRPC API and the dashboard over TLS, with a self-signed certificate that runed creates on first boot. Without it, tokens cross the network unencrypted. Needs rune_version v0.0.1-dev.150 or newer, written in full, and only affects fresh droplets (see rune_version)."
+  description = "Serve the gRPC API and the dashboard over TLS, with a self-signed certificate that runed creates on first boot. Without it, tokens cross the network unencrypted. Only affects new droplets (see rune_version)."
   default     = false
 }
 

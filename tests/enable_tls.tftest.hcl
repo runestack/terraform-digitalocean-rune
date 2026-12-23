@@ -1,4 +1,4 @@
-# enable_tls must refuse every version that could serve plaintext instead.
+# enable_tls turns TLS on in the runefile, for every version the module accepts.
 
 # Planning new resources calls no API, so a made-up token is enough.
 provider "digitalocean" {
@@ -82,26 +82,12 @@ run "refuses_v0_0_1_dev_152_arm" {
   expect_failures = [digitalocean_droplet.this]
 }
 
-run "accepts_v0_0_1_dev_150" {
-  command = plan
-  variables {
-    rune_version = "v0.0.1-dev.150"
-  }
-  assert {
-    condition     = strcontains(local.runefile, "[server.tls]")
-    error_message = "The runefile doesn't turn TLS on."
-  }
-}
-
-run "accepts_v0_0_1_dev_152" {
+run "refuses_v0_0_1_dev_152" {
   command = plan
   variables {
     rune_version = "v0.0.1-dev.152"
   }
-  assert {
-    condition     = strcontains(local.runefile, "[server.tls]")
-    error_message = "The runefile doesn't turn TLS on."
-  }
+  expect_failures = [digitalocean_droplet.this]
 }
 
 run "accepts_v0_0_1" {
@@ -148,11 +134,21 @@ run "accepts_v1_0_0" {
   }
 }
 
-run "accepts_any_version_without_tls" {
+run "accepts_v0_0_1_dev_153" {
   command = plan
   variables {
-    enable_tls   = false
-    rune_version = "latest"
+    rune_version = "v0.0.1-dev.153"
+  }
+  assert {
+    condition     = strcontains(local.runefile, "[server.tls]")
+    error_message = "The runefile doesn't turn TLS on."
+  }
+}
+
+run "no_tls_without_enable_tls" {
+  command = plan
+  variables {
+    enable_tls = false
   }
   assert {
     condition     = !strcontains(local.runefile, "[server.tls]")

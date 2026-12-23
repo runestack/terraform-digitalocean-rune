@@ -11,9 +11,9 @@ optional one-shot admin bootstrap.
 
 - **Single-droplet** provisioning with sensible defaults
   (Ubuntu 24.04, `s-2vcpu-4gb`, `lon1`).
-- **Cloud-init** runs the upstream `install-server.sh`, pins to a
-  specific `runed` version, and writes a templated
-  `runefile.toml`.
+- **Cloud-init** writes a templated `runefile.toml`, then runs
+  `install-server.sh` from the tag in `var.rune_version`, which
+  installs that release.
 - **Edge or worker** role via `var.node_role`. Edge nodes bind
   :80/:443, open them in the firewall, and run the ACME
   orchestrator for `tls.mode = auto` services.
@@ -29,7 +29,7 @@ optional one-shot admin bootstrap.
 ```hcl
 module "rune" {
   source  = "runestack/rune/digitalocean"
-  version = "0.0.3"
+  version = "0.1.0"
 
   ssh_key_ids = [data.digitalocean_ssh_key.main.id]
 
@@ -82,8 +82,7 @@ unencrypted. On a new droplet, turn TLS on for the gRPC API and the
 dashboard:
 
 ```hcl
-  rune_version = "v0.0.1-dev.152" # v0.0.1-dev.150 or newer
-  enable_tls   = true
+  enable_tls = true
 ```
 
 The server creates a self-signed certificate, and the CLI trusts it by its
@@ -157,13 +156,17 @@ variable in code without triggering a destroy/recreate. Existing
 droplets are upgraded out-of-band; new droplets created from scratch
 still pick up the current value.
 
+So a new version of this module, or a new `rune_version`, changes nothing
+on droplets that already exist: they keep running the release they were
+created with until you upgrade them.
+
 ### Upgrade paths
 
 | Scenario | Path |
 | --- | --- |
-| Routine version bump on an existing droplet | Run [`scripts/upgrade-server.sh`](https://github.com/runestack/rune/blob/main/scripts/upgrade-server.sh) over SSH on the droplet. It swaps the binaries, re-applies `cap_net_bind_service`, restarts `runed`, and rolls back automatically on failure. Then bump `var.rune_version` in code so new droplets start at the same version. |
+| Routine version bump on an existing droplet | On the droplet, run the new release's `upgrade-server.sh`, e.g. `curl -fsSL https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.153/scripts/upgrade-server.sh \| sudo bash -s -- --version v0.0.1-dev.153`. It swaps the binaries, restarts `runed`, and rolls back automatically on failure. Then set `var.rune_version` to the same release, so new droplets start there too. |
 | Force a fresh droplet on a new version | `terraform apply -replace=module.rune.digitalocean_droplet.this` — bypasses `ignore_changes` and recreates. **Wipes** `/var/lib/rune` (KEK, BadgerDB store) and any host-local volumes. |
-| Re-render `runefile.toml` only | Out-of-band: edit `/etc/rune/runefile.toml` on the host and `systemctl reload runed`. The TF-rendered template is only consulted on first boot. |
+| Re-render `runefile.toml` only | Out-of-band: edit `/etc/rune/runefile.toml` on the host and `systemctl restart runed`. The TF-rendered template is only consulted on first boot. |
 
 See the [upgrade guide on docs.runestack.io](https://docs.runestack.io/operations/upgrades/)
 for the full operator walk-through.
@@ -260,7 +263,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_node_role"></a> [node\_role](#input\_node\_role) | Rune node role. 'edge' nodes bind :80/:443 and run the ACME orchestrator; 'worker' nodes only run services. | `string` | `"edge"` | no |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | Optional DigitalOcean project ID to attach the droplet to. Empty disables attachment. | `string` | `""` | no |
 | <a name="input_region"></a> [region](#input\_region) | DigitalOcean region slug. | `string` | `"lon1"` | no |
-| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release tag passed to install-server.sh on first boot (e.g. 'v0.0.1-dev.44'). The droplet ignores user\_data changes after creation (see lifecycle block in main.tf), so bumping this variable affects fresh droplets only — for in-place upgrades on an existing droplet, run scripts/upgrade-server.sh from the rune repo over SSH. | `string` | `"v0.0.1-dev.44"` | no |
+| <a name="input_rune_version"></a> [rune\_version](#input\_rune\_version) | Rune release to install on first boot, as a full tag, v0.0.1-dev.153 or newer. The installer comes from the same tag. The droplet ignores user\_data changes after creation (see lifecycle block in main.tf), so changing this affects new droplets only; to upgrade an existing droplet, run that release's scripts/upgrade-server.sh on it. | `string` | `"v0.0.1-dev.153"` | no |
 | <a name="input_runed_environment"></a> [runed\_environment](#input\_runed\_environment) | Environment variables exported to the runed process via /etc/rune/runed.env (referenced by the systemd unit's EnvironmentFile). Use for secrets consumed by runefile bootstrap blocks (e.g. GHCR\_PAT for a registry's bootstrap data map). Pass via TF\_VAR\_runed\_environment or a sensitive tfvars file; values are written to the droplet's filesystem with mode 0600. | `map(string)` | `{}` | no |
 | <a name="input_ssh_allowed_cidrs"></a> [ssh\_allowed\_cidrs](#input\_ssh\_allowed\_cidrs) | CIDR blocks allowed to reach SSH (port 22). Tighten in production. | `list(string)` | <pre>[<br/>  "0.0.0.0/0",<br/>  "::/0"<br/>]</pre> | no |
 | <a name="input_ssh_key_ids"></a> [ssh\_key\_ids](#input\_ssh\_key\_ids) | DigitalOcean SSH key IDs (or fingerprints) to install on the droplet. At least one is required so cloud-init / bootstrap can reach the host. | `list(string)` | n/a | yes |
