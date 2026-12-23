@@ -10,7 +10,11 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
-## [0.0.10] - 2026-12-23
+## [0.1.0] - 2026-12-23
+
+A minor version, because it breaks configurations that pin an older
+`rune_version`. So a constraint such as `~> 0.0.9` doesn't pick it up,
+nor this security fix: use `~> 0.1`.
 
 ### Security
 - New droplets get v0.0.1-dev.153 by default, instead of v0.0.1-dev.44.
@@ -212,8 +216,8 @@ the README's upgrade table describes.
   ready-to-paste `rune login` command.
 - Examples: `minimal`, `edge-with-tls`, `with-bootstrap`.
 
-[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.0.10...HEAD
-[0.0.10]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.10
+[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.1.0
 [0.0.9]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.9
 [0.0.8]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.8
 [0.0.7]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.7
