@@ -10,10 +10,34 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
+### Security
+- New droplets get v0.0.1-dev.153 by default, instead of v0.0.1-dev.44.
+  Releases before v0.0.1-dev.153 let a service's secret or configmap mount
+  write files outside its directory (GHSA-gx7f-hvxj-966q), so `rune_version`
+  now has to be v0.0.1-dev.153 or newer.
+- The installer comes from the tag in `rune_version`, not from rune's
+  `master` branch, which holds an installer from November 2025. So
+  `rune_version` has to be a full release tag such as `v0.0.1-dev.153`.
+
+### Changed
+- runed now runs as the `rune` user, from the unit the installer writes,
+  as on any other Rune server. The runefile stays at
+  `/etc/rune/runefile.toml`, and `runed_environment` is still read from
+  `/etc/rune/runed.env`, now through a drop-in.
+- The bootstrap step connects to `grpc_port` also without TLS.
+
+**Breaking:** a configuration that sets `rune_version` to an older
+release, or to a branch, no longer plans, also when its droplet exists
+already. Set it to v0.0.1-dev.153 or newer. That doesn't touch an
+existing droplet: it ignores user data changes, so with the default
+`rune_version` a plan after updating the module shows nothing new for
+it. To upgrade one, run the release's `upgrade-server.sh` on it, as
+the README's upgrade table describes.
+
 ### Added
 - New `enable_tls` variable: serves the gRPC API and the dashboard over
   TLS, with a self-signed certificate. Off by default, so existing
-  configs are unaffected. Needs `rune_version` v0.0.1-dev.150 or newer.
+  configs are unaffected.
 - New `tls_fingerprint` output, filled in when `bootstrap` is on too. With
   both, `rune_login_command` also pins the certificate.
 

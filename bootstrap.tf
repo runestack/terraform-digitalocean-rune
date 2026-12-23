@@ -122,17 +122,17 @@ resource "null_resource" "bootstrap" {
         done
         mkdir -p "$(dirname "$FINGERPRINT_PATH")"
         echo "sha256:$fingerprint" > "$FINGERPRINT_PATH"
-
-        # The CLI on the droplet has to trust the certificate too. Nothing
-        # in this file is secret.
-        ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" 'cat > /tmp/rune-cli.yaml' <<< \
-          "{current-context: tls, contexts: {tls: {server: 'localhost:$GRPC_PORT', caFingerprint: 'sha256:$fingerprint'}}}"
       fi
+
+      # The CLI on the droplet connects to grpc_port, and with TLS it has to
+      # trust the certificate too. Nothing in this file is secret.
+      ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" 'cat > /tmp/rune-cli.yaml' <<< \
+        "{current-context: local, contexts: {local: {server: 'localhost:$GRPC_PORT'$${FINGERPRINT_PATH:+, caFingerprint: 'sha256:$fingerprint'}}}}"
 
       # 3) bootstrap (idempotent: fails fast if already bootstrapped,
       #    in which case the operator should run with bootstrap=false)
       ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" \
-        "rune admin bootstrap --out-file /tmp/rune-admin.token $${FINGERPRINT_PATH:+--config /tmp/rune-cli.yaml}"
+        "rune admin bootstrap --out-file /tmp/rune-admin.token --config /tmp/rune-cli.yaml"
 
       # 4) copy token down + lock it down
       mkdir -p "$(dirname "$TOKEN_LOCAL_PATH")"
