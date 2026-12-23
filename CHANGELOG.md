@@ -10,6 +10,8 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-12-23
+
 ### Security
 - New droplets get v0.0.1-dev.153 by default, instead of v0.0.1-dev.44.
   Releases before v0.0.1-dev.153 let a service's secret or configmap mount
@@ -210,7 +212,13 @@ the README's upgrade table describes.
   ready-to-paste `rune login` command.
 - Examples: `minimal`, `edge-with-tls`, `with-bootstrap`.
 
-[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.0.4...HEAD
+[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.0.10...HEAD
+[0.0.10]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.10
+[0.0.9]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.9
+[0.0.8]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.8
+[0.0.7]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.7
+[0.0.6]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.6
+[0.0.5]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.5
 [0.0.4]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.4
 [0.0.3]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.3
 [0.0.2]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.2
