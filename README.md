@@ -194,14 +194,25 @@ rune admin token create --name admin-2 --subject-id root \
   --out-file ./new-admin.token
 ```
 
-Then log in with `./new-admin.token` as described under
-[After `terraform apply`](#after-terraform-apply) or, with `enable_tls`, under
-[TLS for the API](#tls-for-the-api), and revoke the old token:
+The droplet lists and revokes tokens only for clients on the droplet itself. So
+open an SSH tunnel:
 
 ```bash
+ssh -N -L 17863:127.0.0.1:7863 root@$(terraform output -raw ipv4_address)
+```
+
+In another terminal, log in through it with the new token, and revoke the old one:
+
+```bash
+rune login dev-tunnel --server localhost:17863 \
+  --token-file ./new-admin.token --no-verify
+rune context trust dev-tunnel  # only with enable_tls; compare the fingerprint
 rune admin token list --json   # the "id" of the old one, bootstrap-admin-...
 rune admin token revoke --id <id>
 ```
+
+Then log in as before, but with `./new-admin.token`, and remove the tunnel's
+context with `rune context delete dev-tunnel`.
 
 If you already ran the `-replace`, every apply now repeats the step and fails.
 Stop that with:
