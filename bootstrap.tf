@@ -12,7 +12,8 @@
 # Implementation notes:
 # - We use null_resource + local-exec rather than the `remote-exec`
 #   provisioner so the operation is observable in plan/apply logs
-#   and re-runnable with -replace=null_resource.bootstrap.
+#   and a failed one runs again on the next apply. After a successful
+#   one, runed refuses another.
 # - The trigger keys on droplet ID + token path so destroying and
 #   recreating the droplet re-bootstraps automatically.
 # - SSH StrictHostKeyChecking is disabled because the droplet's

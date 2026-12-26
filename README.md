@@ -183,15 +183,32 @@ created with until you upgrade them.
 See the [upgrade guide on docs.runestack.io](https://docs.runestack.io/operations/upgrades/)
 for the full operator walk-through.
 
-## Bootstrap: re-rotate
+## Replace the admin token
+
+Bootstrapping works once per droplet: `rune admin bootstrap` refuses while an
+admin token exists. So `terraform apply -replace` of the bootstrap step fails
+on a droplet that stays. Create a new token with the current one instead:
 
 ```bash
-terraform apply -replace=module.rune.null_resource.bootstrap[0]
+rune admin token create --name admin-2 --subject-id root \
+  --out-file ./new-admin.token
 ```
 
-This re-runs the SSH bootstrap and overwrites the local token file.
-The previous token is invalidated by `rune admin bootstrap` itself
-(it refuses to run twice on the same server unless reset).
+Then log in with `./new-admin.token` as described under
+[After `terraform apply`](#after-terraform-apply) or, with `enable_tls`, under
+[TLS for the API](#tls-for-the-api), and revoke the old token:
+
+```bash
+rune admin token list --json   # the "id" of the old one, bootstrap-admin-...
+rune admin token revoke --id <id>
+```
+
+If you already ran the `-replace`, every apply now repeats the step and fails.
+Stop that with:
+
+```bash
+terraform untaint 'module.rune.null_resource.bootstrap[0]'
+```
 
 ## Compatibility
 
@@ -253,7 +270,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_bootstrap_namespace"></a> [bootstrap\_namespace](#input\_bootstrap\_namespace) | Default namespace baked into the emitted `rune login` command. | `string` | `"default"` | no |
 | <a name="input_bootstrap_ssh_private_key"></a> [bootstrap\_ssh\_private\_key](#input\_bootstrap\_ssh\_private\_key) | PEM-encoded SSH private key matching one of ssh\_key\_ids. Sensitive. Required when bootstrap = true. | `string` | `""` | no |
 | <a name="input_bootstrap_ssh_user"></a> [bootstrap\_ssh\_user](#input\_bootstrap\_ssh\_user) | SSH user for the bootstrap step. DigitalOcean Ubuntu images use 'root'. | `string` | `"root"` | no |
-| <a name="input_bootstrap_token_path"></a> [bootstrap\_token\_path](#input\_bootstrap\_token\_path) | Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. | `string` | `"rune-admin.token"` | no |
+| <a name="input_bootstrap_token_path"></a> [bootstrap\_token\_path](#input\_bootstrap\_token\_path) | Local path where the bootstrap admin token is written. Relative paths resolve against the consuming Terraform working directory. Don't change it once the droplet exists: that repeats the bootstrap, which the droplet refuses. | `string` | `"rune-admin.token"` | no |
 | <a name="input_bootstrap_wait_timeout"></a> [bootstrap\_wait\_timeout](#input\_bootstrap\_wait\_timeout) | How long to wait for the runed gRPC port to come up before bootstrapping. Format: '<n>m' or '<n>s'. | `string` | `"10m"` | no |
 | <a name="input_cluster_cidr"></a> [cluster\_cidr](#input\_cluster\_cidr) | Cluster CIDR used by the rune networking layer for service IPs. | `string` | `"10.96.0.0/16"` | no |
 | <a name="input_create_firewall"></a> [create\_firewall](#input\_create\_firewall) | Create a DigitalOcean firewall in front of the droplet. Disable if you manage firewalls externally. | `bool` | `true` | no |

@@ -71,12 +71,8 @@ TF_VAR_ghcr_pat="$(gh auth token)" terraform apply
 ssh root@$(terraform output -raw ipv4_address) systemctl restart runed
 ```
 
-## Re-bootstrap
+## Replace the admin token
 
-If you need to rotate the admin token, taint and re-apply:
-
-```bash
-terraform apply -replace=module.rune.null_resource.bootstrap[0]
-```
-
-This re-runs the SSH bootstrap and overwrites the local token file.
+Don't use `-replace` on the bootstrap step for this: a droplet bootstraps only
+once, so the apply would fail. See
+[Replace the admin token](../../README.md#replace-the-admin-token).
