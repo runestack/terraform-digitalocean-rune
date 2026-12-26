@@ -8,7 +8,8 @@ export TF_VAR_ssh_private_key="$(cat ~/.ssh/id_ed25519)"
 
 # Optional: also store GHCR credentials as an encrypted Rune Secret.
 export TF_VAR_ghcr_username="my-github-user"
-export TF_VAR_ghcr_pat="$(gh auth token)"
+# Use a token that can do nothing but read packages (scope read:packages).
+export TF_VAR_ghcr_pat="<read-only-token>"
 
 terraform init
 terraform apply
@@ -53,23 +54,22 @@ To verify after login:
 rune get secret ghcr-credentials -n system
 ```
 
-To rotate the PAT, the cleanest path is to manage the secret
-out-of-band and drop the `bootstrap`/`data` from the TF config
-once it exists:
+The credentials reach the droplet in its user data, which isn't secret:
+services on the droplet can read it. So use a token that can only read packages,
+not your own login. To keep it out of user data altogether, create the secret
+yourself after the first login, and set only `from_secret` in
+`docker_registries`:
 
 ```bash
-rune cast secret ghcr-credentials -n system \
-  --from-literal username=$GHCR_USERNAME \
-  --from-literal password=$(gh auth token)
+rune create secret ghcr-credentials -n system \
+  --from-literal=username=my-github-user --from-literal=password=<read-only-token>
 ```
 
-Or, to keep TF as the source of truth, leave `bootstrap = true`
-+ `manage = "update"` and re-apply with the new `TF_VAR_ghcr_pat`:
+Then run `systemctl restart runed` on the droplet: it looks the secret up when it starts.
 
-```bash
-TF_VAR_ghcr_pat="$(gh auth token)" terraform apply
-ssh root@$(terraform output -raw ipv4_address) systemctl restart runed
-```
+To rotate the token, change `GHCR_PAT` in `/etc/rune/runed.env` on the
+droplet and run `systemctl restart runed`. A new `TF_VAR_ghcr_pat` alone only
+affects new droplets, because the module ignores changed user data.
 
 ## Replace the admin token
 
