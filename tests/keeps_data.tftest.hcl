@@ -1,5 +1,5 @@
 # ignore_changes keeps Terraform from replacing a droplet, and with it all data on
-# it, when only what the first boot runs has changed.
+# it, when the version, the SSH key or the image changes.
 #
 # A mocked provider never plans a replacement, so these compare the values that
 # would cause one. A comparison of the droplet's id would always pass.
@@ -18,10 +18,12 @@ variables {
 run "first_apply" {
 }
 
-run "a_new_version_keeps_the_droplet" {
+run "a_new_version_key_and_image_keep_the_droplet" {
   command = plan
   variables {
     rune_version = "v0.0.1-dev.154"
+    ssh_key_ids  = ["2"]
+    image        = "image-2"
   }
   assert {
     condition     = strcontains(local.user_data, "v0.0.1-dev.154")
@@ -30,5 +32,13 @@ run "a_new_version_keeps_the_droplet" {
   assert {
     condition     = strcontains(digitalocean_droplet.this.user_data, "v0.0.1-dev.153") && !strcontains(digitalocean_droplet.this.user_data, "v0.0.1-dev.154")
     error_message = "New user data would replace the droplet."
+  }
+  assert {
+    condition     = join(",", digitalocean_droplet.this.ssh_keys) == "1"
+    error_message = "A new SSH key would replace the droplet."
+  }
+  assert {
+    condition     = digitalocean_droplet.this.image == "ubuntu-24-04-x64"
+    error_message = "A new image would replace the droplet."
   }
 }

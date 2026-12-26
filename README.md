@@ -162,7 +162,7 @@ Then go to the `http_endpoint` output, `http://127.0.0.1:7861`.
 Cloud-init runs **only on first boot**. Changing `var.rune_version`
 or any value rendered into `runefile.toml` after the droplet exists
 will NOT take effect on the running droplet. To prevent accidental
-data loss, the droplet has `lifecycle { ignore_changes = [user_data] }`
+data loss, the droplet has `lifecycle { ignore_changes = [user_data, ssh_keys, image] }`
 in [`main.tf`](main.tf) — bumping `var.rune_version` advances the
 variable in code without triggering a destroy/recreate. Existing
 droplets are upgraded out-of-band; new droplets created from scratch
@@ -171,6 +171,9 @@ still pick up the current value.
 So a new version of this module, or a new `rune_version`, changes nothing
 on droplets that already exist: they keep running the release they were
 created with until you upgrade them.
+
+A changed `ssh_key_ids` or `image` only affects new droplets too. To change the
+SSH keys of a droplet that exists, edit `/root/.ssh/authorized_keys` on it.
 
 ### Upgrade paths
 
@@ -202,6 +205,10 @@ Or start over with a new droplet, as long as there is nothing on this one yet:
 (KEK, BadgerDB store) and all host-local volumes. DigitalOcean volumes that Rune
 created aren't in Terraform's state. They stay, and cost money until you delete
 them. The admin token file on your machine stays too, and is of no more use.
+
+Changing `region` or `enable_monitoring`, or turning `enable_ipv6` off, deletes
+the same data, because Terraform then replaces the droplet. Before you apply,
+look for `must be replaced` in the plan.
 
 ## Replace the admin token
 

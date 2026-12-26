@@ -90,7 +90,8 @@ resource "digitalocean_droplet" "this" {
     # To deliberately force a fresh droplet at a new version
     # (greenfield / DR rebuild), use `terraform apply -replace=...`
     # or taint the droplet — both bypass this ignore_changes.
-    ignore_changes = [user_data]
+    # A changed SSH key or image would replace the droplet too.
+    ignore_changes = [user_data, ssh_keys, image]
 
     precondition {
       condition     = local.rune_version_ok

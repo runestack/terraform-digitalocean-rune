@@ -26,6 +26,8 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   1 to 65535. `0` opened every TCP port.
 - When the bootstrap step fails, it says where to look for the token and how to stop
   Terraform from repeating the step.
+- A changed `ssh_key_ids` or `image` no longer replaces the droplet, which deleted
+  all data on it. It only affects new droplets.
 
 ## [0.1.0] - 2026-12-23
 
