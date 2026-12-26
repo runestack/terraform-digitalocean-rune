@@ -172,6 +172,10 @@ So a new version of this module, or a new `rune_version`, changes nothing
 on droplets that already exist: they keep running the release they were
 created with until you upgrade them.
 
+But the firewall follows a changed `grpc_port`, `http_port` or `node_role` at once, while
+`runed` keeps its runefile. So first make the same change in `/etc/rune/runefile.toml`
+on the droplet, and run `systemctl restart runed`.
+
 A changed `ssh_key_ids` or `image` only affects new droplets too. To change the
 SSH keys of a droplet that exists, edit `/root/.ssh/authorized_keys` on it.
 
