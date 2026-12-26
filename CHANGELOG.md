@@ -10,25 +10,6 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
-### Fixed
-- Quotes, backslashes and line breaks in `docker_registries`, for example in a
-  password, no longer give a runefile that runed can't read.
-- `runed_environment` values reach runed unchanged. systemd used to drop
-  backslashes and surrounding quotes. Remove quotes you added for systemd:
-  they are now part of the value. Line breaks are refused.
-- `http_endpoint` names an address that answers. Without `enable_tls`, runed
-  serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
-  now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
-- The README no longer says that `-replace` of the bootstrap step makes a new
-  admin token. runed refuses a second bootstrap, so that apply failed. It now
-  shows how to replace the token with the `rune` CLI.
-- `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
-  1 to 65535. `0` opened every TCP port.
-- When the bootstrap step fails, it says where to look for the token and how to stop
-  Terraform from repeating the step.
-- A changed `ssh_key_ids` or `image` no longer replaces the droplet, which deleted
-  all data on it. It only affects new droplets.
-
 ## [0.1.0] - 2026-12-23
 
 A minor version, because it breaks configurations that pin an older
@@ -67,6 +48,27 @@ the README's upgrade table describes.
   configs are unaffected.
 - New `tls_fingerprint` output, filled in when `bootstrap` is on too. With
   both, `rune_login_command` also pins the certificate.
+
+### Fixed
+- Quotes, backslashes and line breaks in `docker_registries`, for example in a
+  password, no longer give a runefile that runed can't read.
+  Remove escapes you added for this, and quotes around the keys of `data`: the module
+  adds them itself now.
+- `runed_environment` values reach runed unchanged. systemd used to drop
+  backslashes and surrounding quotes. Remove quotes you added for systemd:
+  they are now part of the value. Line breaks are refused.
+- `http_endpoint` names an address that answers. Without `enable_tls`, runed
+  serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
+  now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
+- The README no longer says that `-replace` of the bootstrap step makes a new
+  admin token. runed refuses a second bootstrap, so that apply failed. It now
+  shows how to replace the token with the `rune` CLI.
+- `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
+  1 to 65535. `0` opened every TCP port.
+- When the bootstrap step fails, it says where to look for the token and how to stop
+  Terraform from repeating the step.
+- A changed `ssh_key_ids` or `image` no longer replaces the droplet, which deleted
+  all data on it. It only affects new droplets.
 
 ## [0.0.9] - 2026-05-15
 
