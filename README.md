@@ -193,7 +193,7 @@ The previous token is invalidated by `rune admin bootstrap` itself
 |---|---|
 | DigitalOcean | This repo |
 | AWS | `runestack/rune/aws` *(planned)* |
-| Hetzner Cloud | `runestack/rune/hcloud` *(planned)* |
+| Hetzner Cloud | `runestack/rune/hetzner` *(planned)* |
 | GCP | `runestack/rune/google` *(planned)* |
 | Azure | `runestack/rune/azurerm` *(planned)* |
 
