@@ -175,6 +175,16 @@ created with until you upgrade them.
 A changed `ssh_key_ids` or `image` only affects new droplets too. To change the
 SSH keys of a droplet that exists, edit `/root/.ssh/authorized_keys` on it.
 
+A changed `name`, or a changed `environment` while `name` is empty, renames the
+droplet but not its hostname. The `do-volume` storage driver looks the droplet up
+by its hostname, so Rune can't attach volumes anymore. Change the hostname with
+it, on the droplet:
+
+```bash
+hostnamectl set-hostname <new-name>
+systemctl restart runed
+```
+
 ### Upgrade paths
 
 | Scenario | Path |
