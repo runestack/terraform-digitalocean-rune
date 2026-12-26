@@ -29,8 +29,8 @@ output "grpc_endpoint" {
 }
 
 output "http_endpoint" {
-  description = "rune HTTP API base URL."
-  value       = "${var.enable_tls ? "https" : "http"}://${digitalocean_droplet.this.ipv4_address}:${var.http_port}"
+  description = "URL of the dashboard and the HTTP API. Without enable_tls, runed serves them on the droplet's own 127.0.0.1 only: open an SSH tunnel first (see Dashboard in the README)."
+  value       = var.enable_tls ? "https://${digitalocean_droplet.this.ipv4_address}:${var.http_port}" : "http://127.0.0.1:${var.http_port}"
 }
 
 output "firewall_id" {

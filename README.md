@@ -145,6 +145,18 @@ the one in the droplet's log, using the `journalctl` command above.
 In CI, set the fingerprint as
 [described in the docs](https://docs.runestack.io/guides/ci-deployments#a-server-with-a-self-signed-certificate).
 
+## Dashboard
+
+Without `enable_tls`, runed serves the dashboard and
+the HTTP API on the droplet's own `127.0.0.1` only. To open them from your
+machine, start an SSH tunnel:
+
+```bash
+ssh -N -L 7861:127.0.0.1:7861 root@$(terraform output -raw ipv4_address)
+```
+
+Then go to the `http_endpoint` output, `http://127.0.0.1:7861`.
+
 ## Cloud-init is at-most-once
 
 Cloud-init runs **only on first boot**. Changing `var.rune_version`
@@ -277,7 +289,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="output_droplet_name"></a> [droplet\_name](#output\_droplet\_name) | Droplet name (var.name when set, otherwise 'rune-<environment>'). |
 | <a name="output_firewall_id"></a> [firewall\_id](#output\_firewall\_id) | Firewall ID (empty when create\_firewall = false). |
 | <a name="output_grpc_endpoint"></a> [grpc\_endpoint](#output\_grpc\_endpoint) | Address to point the rune CLI `--server` flag at. |
-| <a name="output_http_endpoint"></a> [http\_endpoint](#output\_http\_endpoint) | rune HTTP API base URL. |
+| <a name="output_http_endpoint"></a> [http\_endpoint](#output\_http\_endpoint) | URL of the dashboard and the HTTP API. Without enable\_tls, runed serves them on the droplet's own 127.0.0.1 only: open an SSH tunnel first (see Dashboard in the README). |
 | <a name="output_ipv4_address"></a> [ipv4\_address](#output\_ipv4\_address) | Public IPv4 address of the droplet. |
 | <a name="output_ipv6_address"></a> [ipv6\_address](#output\_ipv6\_address) | Public IPv6 address of the droplet (empty if disabled). |
 | <a name="output_rune_login_command"></a> [rune\_login\_command](#output\_rune\_login\_command) | Ready-to-paste `rune login` command. Empty when bootstrap = false. |
