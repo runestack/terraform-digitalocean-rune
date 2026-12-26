@@ -25,13 +25,20 @@ locals {
   bootstrap_context = var.bootstrap_context_name != "" ? var.bootstrap_context_name : local.name
 
   # With TLS, the certificate has to be pinned before the first connection.
+  # Single quotes only where the shell needs them, so that the command also
+  # works as $(terraform output -raw rune_login_command).
+  rune_login_args = [
+    for a in [local.bootstrap_context, abspath(var.bootstrap_token_path), var.bootstrap_namespace] :
+    can(regex("^[A-Za-z0-9_./:@%+=,-]+$", a)) ? a : "'${replace(a, "'", "'\\''")}'"
+  ]
+
   rune_login_command = format(
     var.enable_tls ? "rune login %[1]s --server %[2]s:%[3]d --token-file %[4]s --default-namespace %[5]s --no-verify && rune context trust %[1]s" : "rune login %s --server %s:%d --token-file %s --default-namespace %s",
-    local.bootstrap_context,
+    local.rune_login_args[0],
     digitalocean_droplet.this.ipv4_address,
     var.grpc_port,
-    abspath(var.bootstrap_token_path),
-    var.bootstrap_namespace,
+    local.rune_login_args[1],
+    local.rune_login_args[2],
   )
 
   # The resource ID makes Terraform read the file after the bootstrap wrote it.
