@@ -74,18 +74,18 @@ run "refuses_v0_0_0" {
   expect_failures = [digitalocean_droplet.this]
 }
 
-run "refuses_v0_0_1_dev_152_arm" {
+run "refuses_v0_0_1_dev_155_arm" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.152-arm"
+    rune_version = "v0.0.1-dev.155-arm"
   }
   expect_failures = [digitalocean_droplet.this]
 }
 
-run "refuses_v0_0_1_dev_152" {
+run "refuses_v0_0_1_dev_154" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.152"
+    rune_version = "v0.0.1-dev.154"
   }
   expect_failures = [digitalocean_droplet.this]
 }
@@ -134,10 +134,10 @@ run "accepts_v1_0_0" {
   }
 }
 
-run "accepts_v0_0_1_dev_153" {
+run "accepts_v0_0_1_dev_155" {
   command = plan
   variables {
-    rune_version = "v0.0.1-dev.153"
+    rune_version = "v0.0.1-dev.155"
   }
   assert {
     condition     = strcontains(local.runefile, "[server.tls]")
