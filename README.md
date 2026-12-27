@@ -202,7 +202,7 @@ systemctl restart runed
 
 | Scenario | Path |
 | --- | --- |
-| A newer Rune release on an existing droplet | First upgrade the droplet, with `rune upgrade v0.0.1-dev.155` on your machine, logged in as admin. If it runs a release before v0.0.1-dev.154, or `rune upgrade` says that it isn't set up for this, run this on the droplet instead: `curl -fsSL https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.155/scripts/upgrade-server.sh \| sudo bash -s -- --version v0.0.1-dev.155`. Both go back to the old release if the new one doesn't start. Then set `rune_version` to the same release, so new droplets start there too. |
+| A newer Rune release on an existing droplet | First upgrade the droplet, with `rune upgrade v0.0.1-dev.155` on your machine, logged in as admin, with a CLI that is v0.0.1-dev.154 or newer too. If the droplet runs a release before v0.0.1-dev.154, or `rune upgrade` says that it isn't set up for this, run this on the droplet instead: `curl -fsSL https://raw.githubusercontent.com/runestack/rune/refs/tags/v0.0.1-dev.155/scripts/upgrade-server.sh \| sudo bash -s -- --version v0.0.1-dev.155`. Both go back to the old release if the new one doesn't start. Don't add `--refresh-unit` on a droplet made with version 0.0.9 or older of this module, even if the script suggests it: runed would then run as the `rune` user, which can't read the runefile there. Then set `rune_version` to the same release, so new droplets start there too. |
 | Force a fresh droplet on a new version | `terraform apply -replace=module.rune.digitalocean_droplet.this` — bypasses `ignore_changes` and recreates. **Wipes** `/var/lib/rune` (KEK, BadgerDB store) and any host-local volumes. |
 | Re-render `runefile.toml` only | Out-of-band: edit `/etc/rune/runefile.toml` on the host and `systemctl restart runed`. The TF-rendered template is only consulted on first boot. |
 
@@ -347,6 +347,7 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="input_enable_backups"></a> [enable\_backups](#input\_enable\_backups) | Enable weekly droplet backups. | `bool` | `false` | no |
 | <a name="input_enable_ipv6"></a> [enable\_ipv6](#input\_enable\_ipv6) | Enable IPv6 on the droplet. | `bool` | `true` | no |
 | <a name="input_enable_monitoring"></a> [enable\_monitoring](#input\_enable\_monitoring) | Enable DigitalOcean monitoring agent. | `bool` | `true` | no |
+| <a name="input_enable_tls"></a> [enable\_tls](#input\_enable\_tls) | Serve the gRPC API and the dashboard over TLS, with a self-signed certificate that runed creates on first boot. Without it, tokens cross the network unencrypted. Only affects new droplets (see rune\_version). | `bool` | `false` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | Environment label used in the droplet name and tags (e.g. 'dev', 'prod'). | `string` | `"dev"` | no |
 | <a name="input_extra_inbound_tcp_ports"></a> [extra\_inbound\_tcp\_ports](#input\_extra\_inbound\_tcp\_ports) | Additional TCP ports to open inbound (gated by api\_allowed\_cidrs). Useful while you stand up apps before they sit behind the edge ingress. | `list(number)` | `[]` | no |
 | <a name="input_grpc_port"></a> [grpc\_port](#input\_grpc\_port) | Port for the rune gRPC API. | `number` | `7863` | no |
@@ -378,5 +379,6 @@ MIT — see [LICENSE](./LICENSE).
 | <a name="output_ipv4_address"></a> [ipv4\_address](#output\_ipv4\_address) | Public IPv4 address of the droplet. |
 | <a name="output_ipv6_address"></a> [ipv6\_address](#output\_ipv6\_address) | Public IPv6 address of the droplet (empty if disabled). |
 | <a name="output_rune_login_command"></a> [rune\_login\_command](#output\_rune\_login\_command) | Ready-to-paste `rune login` command. Empty when bootstrap = false. |
+| <a name="output_tls_fingerprint"></a> [tls\_fingerprint](#output\_tls\_fingerprint) | Fingerprint of the server's certificate (sha256:<hex>), to compare with what `rune context trust` shows, or to set as caFingerprint in CI. Empty unless enable\_tls and bootstrap are both true, or if the file next to the token is gone. |
 | <a name="output_urn"></a> [urn](#output\_urn) | Droplet URN, useful when wiring further DigitalOcean resources. |
 <!-- END_TF_DOCS -->
