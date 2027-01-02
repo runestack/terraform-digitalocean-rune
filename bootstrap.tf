@@ -12,7 +12,8 @@
 # Implementation notes:
 # - We use null_resource + local-exec rather than the `remote-exec`
 #   provisioner so the operation is observable in plan/apply logs
-#   and re-runnable with -replace=null_resource.bootstrap.
+#   and a failed one runs again on the next apply. After a successful
+#   one, runed refuses another.
 # - The trigger keys on droplet ID + token path so destroying and
 #   recreating the droplet re-bootstraps automatically.
 # - SSH StrictHostKeyChecking is disabled because the droplet's
@@ -25,13 +26,20 @@ locals {
   bootstrap_context = var.bootstrap_context_name != "" ? var.bootstrap_context_name : local.name
 
   # With TLS, the certificate has to be pinned before the first connection.
+  # Single quotes only where the shell needs them, so that the command also
+  # works as $(terraform output -raw rune_login_command).
+  rune_login_args = [
+    for a in [local.bootstrap_context, abspath(var.bootstrap_token_path), var.bootstrap_namespace] :
+    can(regex("^[A-Za-z0-9_./:@%+=,-]+$", a)) ? a : "'${replace(a, "'", "'\\''")}'"
+  ]
+
   rune_login_command = format(
     var.enable_tls ? "rune login %[1]s --server %[2]s:%[3]d --token-file %[4]s --default-namespace %[5]s --no-verify && rune context trust %[1]s" : "rune login %s --server %s:%d --token-file %s --default-namespace %s",
-    local.bootstrap_context,
+    local.rune_login_args[0],
     digitalocean_droplet.this.ipv4_address,
     var.grpc_port,
-    abspath(var.bootstrap_token_path),
-    var.bootstrap_namespace,
+    local.rune_login_args[1],
+    local.rune_login_args[2],
   )
 
   # The resource ID makes Terraform read the file after the bootstrap wrote it.
@@ -122,17 +130,22 @@ resource "null_resource" "bootstrap" {
         done
         mkdir -p "$(dirname "$FINGERPRINT_PATH")"
         echo "sha256:$fingerprint" > "$FINGERPRINT_PATH"
-
-        # The CLI on the droplet has to trust the certificate too. Nothing
-        # in this file is secret.
-        ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" 'cat > /tmp/rune-cli.yaml' <<< \
-          "{current-context: tls, contexts: {tls: {server: 'localhost:$GRPC_PORT', caFingerprint: 'sha256:$fingerprint'}}}"
       fi
 
-      # 3) bootstrap (idempotent: fails fast if already bootstrapped,
-      #    in which case the operator should run with bootstrap=false)
-      ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" \
-        "rune admin bootstrap --out-file /tmp/rune-admin.token $${FINGERPRINT_PATH:+--config /tmp/rune-cli.yaml}"
+      # The CLI on the droplet connects to grpc_port, and with TLS it has to
+      # trust the certificate too. Nothing in this file is secret.
+      ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" 'cat > /tmp/rune-cli.yaml' <<< \
+        "{current-context: local, contexts: {local: {server: 'localhost:$GRPC_PORT'$${FINGERPRINT_PATH:+, caFingerprint: 'sha256:$fingerprint'}}}}"
+
+      # 3) bootstrap. runed creates the first token only once.
+      if ! ssh "$${ssh_opts[@]}" "$SSH_USER@$DROPLET_IP" \
+        "rune admin bootstrap --out-file /tmp/rune-admin.token --config /tmp/rune-cli.yaml"; then
+        echo "The bootstrap failed. If the cluster is already bootstrapped, the token exists: look for it" >&2
+        echo "at $TOKEN_LOCAL_PATH here, or at /tmp/rune-admin.token on the droplet." >&2
+        echo "Keep it, and stop Terraform from trying again (rune is the name of your module block):" >&2
+        echo "  terraform untaint 'module.rune.null_resource.bootstrap[0]'" >&2
+        exit 1
+      fi
 
       # 4) copy token down + lock it down
       mkdir -p "$(dirname "$TOKEN_LOCAL_PATH")"

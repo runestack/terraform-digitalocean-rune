@@ -10,12 +10,66 @@ Breaking changes can land on any minor bump (`0.x.0`) until
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-02
+
+A minor version, because it breaks configurations that pin an older
+`rune_version`. So a constraint such as `~> 0.0.9` doesn't pick it up,
+nor this security fix: use `~> 0.1.0`.
+
+### Security
+- New droplets get v0.0.1-dev.155 by default, instead of v0.0.1-dev.44, and
+  `rune_version` now has to be v0.0.1-dev.155 or newer. In older releases, a
+  service's secret or configmap mount could write files outside its directory
+  (GHSA-gx7f-hvxj-966q), snapshots of local volumes could read data from outside
+  the volume (GHSA-gj8v-9w99-hx4v), or the server's memory could be used up over
+  the network (GHSA-vp52-pcj8-j9qc, in gRPC).
+- The installer comes from the tag in `rune_version`, not from rune's
+  `master` branch, which holds an installer from November 2025. So
+  `rune_version` has to be a full release tag such as `v0.0.1-dev.155`.
+
+### Changed
+- runed now runs as the `rune` user, from the unit the installer writes,
+  as on any other Rune server. The runefile stays at
+  `/etc/rune/runefile.toml`, and `runed_environment` is still read from
+  `/etc/rune/runed.env`, now through a drop-in.
+- The bootstrap step connects to `grpc_port` also without TLS.
+- runed gets the `disk` group through that drop-in, so that it can format
+  and mount block volumes as the `rune` user.
+
+**Breaking:** a configuration that sets `rune_version` to an older
+release, or to a branch, no longer plans, also when its droplet exists
+already. Set it to v0.0.1-dev.155 or newer. That doesn't touch an
+existing droplet: it ignores user data changes, so with the default
+`rune_version` a plan after updating the module shows nothing new for
+it. The README's upgrade table says how to upgrade one.
+
 ### Added
 - New `enable_tls` variable: serves the gRPC API and the dashboard over
   TLS, with a self-signed certificate. Off by default, so existing
-  configs are unaffected. Needs `rune_version` v0.0.1-dev.150 or newer.
+  configs are unaffected.
 - New `tls_fingerprint` output, filled in when `bootstrap` is on too. With
   both, `rune_login_command` also pins the certificate.
+
+### Fixed
+- Quotes, backslashes and line breaks in `docker_registries`, for example in a
+  password, no longer give a runefile that runed can't read.
+  Remove escapes you added for this, and quotes around the keys of `data`: the module
+  adds them itself now.
+- `runed_environment` values reach runed unchanged. systemd used to drop
+  backslashes and surrounding quotes. Remove quotes you added for systemd:
+  they are now part of the value. Line breaks are refused.
+- `http_endpoint` names an address that answers. Without `enable_tls`, runed
+  serves the dashboard and the HTTP API on `127.0.0.1` only, so the output is
+  now `http://127.0.0.1:<http_port>`, for use through an SSH tunnel.
+- The README no longer says that `-replace` of the bootstrap step makes a new
+  admin token. runed refuses a second bootstrap, so that apply failed. It now
+  shows how to replace the token with the `rune` CLI.
+- `grpc_port`, `http_port` and `extra_inbound_tcp_ports` must be whole numbers from
+  1 to 65535. `0` opened every TCP port.
+- When the bootstrap step fails, it says where to look for the token and how to stop
+  Terraform from repeating the step.
+- A changed `ssh_key_ids` or `image` no longer replaces the droplet, which deleted
+  all data on it. It only affects new droplets.
 
 ## [0.0.9] - 2026-05-15
 
@@ -184,7 +238,13 @@ Breaking changes can land on any minor bump (`0.x.0`) until
   ready-to-paste `rune login` command.
 - Examples: `minimal`, `edge-with-tls`, `with-bootstrap`.
 
-[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.0.4...HEAD
+[Unreleased]: https://github.com/runestack/terraform-digitalocean-rune/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.1.0
+[0.0.9]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.9
+[0.0.8]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.8
+[0.0.7]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.7
+[0.0.6]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.6
+[0.0.5]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.5
 [0.0.4]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.4
 [0.0.3]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.3
 [0.0.2]: https://github.com/runestack/terraform-digitalocean-rune/releases/tag/v0.0.2

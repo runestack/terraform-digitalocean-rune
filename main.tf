@@ -15,22 +15,24 @@ locals {
 
   # Sorted KEY=VALUE lines for /etc/rune/runed.env. Sorting keeps
   # the rendered user_data stable across applies when var iteration
-  # order differs. Values are written verbatim — no quoting — to
-  # match systemd EnvironmentFile parsing rules; callers must not
-  # include literal newlines in values.
+  # order differs. The values are quoted, with the four characters escaped
+  # that systemd reads specially inside double quotes.
   runed_env_file = join("\n", [
     for k in sort(keys(var.runed_environment)) :
-    "${k}=${var.runed_environment[k]}"
+    "${k}=\"${replace(var.runed_environment[k], "/([\"\\\\$`])/", "\\$1")}\""
   ])
 
-  # Whether rune_version is known to serve TLS: v0.0.1-dev.150 or newer. Anything
-  # that isn't a version in this form counts as no, also "", for which the
-  # installer builds the source and not a release.
-  rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.([0-9]+)$", var.rune_version)[0]), null)
-  rune_serves_tls = (
+  # Whether rune_version is a release tag, v0.0.1-dev.155 or newer. The
+  # installer is fetched from that tag, so a branch name or "latest" would run
+  # whatever it holds at boot time. Older releases have known vulnerabilities:
+  # GHSA-gx7f-hvxj-966q, GHSA-gj8v-9w99-hx4v, and in gRPC GHSA-vp52-pcj8-j9qc.
+  # Only the shapes Rune releases, vX.Y.Z with -dev.N or -rc.N or neither, and
+  # no leading zeros: anything else names no release and would fail at boot.
+  rune_dev_build = try(tonumber(regex("^v0\\.0\\.1-dev\\.(0|[1-9][0-9]*)$", var.rune_version)[0]), null)
+  rune_version_ok = (
     local.rune_dev_build != null
-    ? coalesce(local.rune_dev_build, 0) >= 150
-    : can(regex("^v([0-9]+\\.[0-9]+\\.[0-9]+)(-(dev|rc)\\.[0-9]+)?$", var.rune_version)) && !startswith(var.rune_version, "v0.0.0")
+    ? coalesce(local.rune_dev_build, 0) >= 155
+    : can(regex("^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(dev|rc)\\.(0|[1-9][0-9]*))?$", var.rune_version)) && !startswith(var.rune_version, "v0.0.0")
   )
 
   # The user_data script is rendered with module inputs. Cloud-init
@@ -42,7 +44,8 @@ locals {
     runed_environment = local.runed_env_file
   })
 
-  runefile = templatefile("${path.module}/templates/runefile.toml.tftpl", {
+  # jsonencode leaves the DEL character as it is, and TOML allows it only escaped.
+  runefile = replace(templatefile("${path.module}/templates/runefile.toml.tftpl", {
     grpc_address      = ":${var.grpc_port}"
     http_address      = ":${var.http_port}"
     enable_tls        = var.enable_tls
@@ -53,7 +56,7 @@ locals {
     metrics_addr      = var.metrics_addr
     acme_email        = var.acme_email
     docker_registries = var.docker_registries
-  })
+  }), "\u007f", "\\u007f")
 }
 
 resource "digitalocean_droplet" "this" {
@@ -88,12 +91,12 @@ resource "digitalocean_droplet" "this" {
     # To deliberately force a fresh droplet at a new version
     # (greenfield / DR rebuild), use `terraform apply -replace=...`
     # or taint the droplet — both bypass this ignore_changes.
-    ignore_changes = [user_data]
+    # A changed SSH key or image would replace the droplet too.
+    ignore_changes = [user_data, ssh_keys, image]
 
-    # An older runed ignores [server.tls] and would serve plaintext.
     precondition {
-      condition     = !var.enable_tls || local.rune_serves_tls
-      error_message = "enable_tls needs a rune_version of v0.0.1-dev.150 or newer, written in full, such as v0.0.1-dev.152."
+      condition     = local.rune_version_ok
+      error_message = "rune_version must be a release tag, v0.0.1-dev.155 or newer, written in full, such as v0.0.1-dev.155. Raising it changes nothing on an existing droplet."
     }
   }
 }

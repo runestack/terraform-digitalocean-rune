@@ -31,7 +31,7 @@ variable "ghcr_username" {
 
 variable "ghcr_pat" {
   type        = string
-  description = "GitHub Personal Access Token with read:packages. Sensitive."
+  description = "GitHub token that can do nothing but read packages (scope read:packages). It becomes part of the droplet's user data, which services on the droplet can read."
   default     = ""
   sensitive   = true
 }
